@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -33,35 +33,60 @@ final class DatabaseWorkbenchServiceDiscoveryTest extends TestCase {
 		$db->single["SHOW VARIABLES LIKE 'character_set_database'"] = ['Value' => 'utf8mb4'];
 		$db->single["SHOW VARIABLES LIKE 'collation_database'"] = ['Value' => 'utf8mb4_unicode_ci'];
 
-		self::assertSame([
-			'database' => 'reporting',
-			'version' => '11.4.0-MariaDB',
-			'charset' => 'utf8mb4',
-			'collation' => 'utf8mb4_unicode_ci',
-			'tables' => 1,
-		], (new DatabaseWorkbenchService($db))->getOverview());
+		self::assertSame(
+			[
+				'database' => 'reporting',
+				'version' => '11.4.0-MariaDB',
+				'charset' => 'utf8mb4',
+				'collation' => 'utf8mb4_unicode_ci',
+				'tables' => 1,
+			],
+			(new DatabaseWorkbenchService($db))->getOverview()
+		);
 		self::assertGreaterThanOrEqual(2, $db->connectCalls);
 	}
 
 	public function testOverviewToleratesAbsentOptionalMetadata(): void {
 		$db = new WorkbenchFakeDatabase();
-		self::assertSame([
-			'database' => '', 'version' => '', 'charset' => '', 'collation' => '', 'tables' => 0,
-		], (new DatabaseWorkbenchService($db))->getOverview());
+		self::assertSame(
+			[
+				'database' => '',
+				'version' => '',
+				'charset' => '',
+				'collation' => '',
+				'tables' => 0,
+			],
+			(new DatabaseWorkbenchService($db))->getOverview()
+		);
 	}
 
 	public function testTableListingNormalizesMissingStatusFields(): void {
 		$db = WorkbenchFakeDatabase::withPeople();
 		$db->multi['SHOW TABLE STATUS'][] = ['Name' => 'empty'];
-		self::assertSame([
-			'name' => 'people', 'engine' => 'InnoDB', 'rows' => 2,
-			'data_length' => 1024, 'index_length' => 128,
-			'collation' => 'utf8mb4_unicode_ci', 'comment' => 'persons',
-		], (new DatabaseWorkbenchService($db))->getTables()[0]);
-		self::assertSame([
-			'name' => 'empty', 'engine' => '', 'rows' => 0,
-			'data_length' => 0, 'index_length' => 0, 'collation' => '', 'comment' => '',
-		], (new DatabaseWorkbenchService($db))->getTables()[1]);
+		self::assertSame(
+			[
+				'name' => 'people',
+				'engine' => 'InnoDB',
+				'rows' => 2,
+				'data_length' => 1024,
+				'index_length' => 128,
+				'collation' => 'utf8mb4_unicode_ci',
+				'comment' => 'persons',
+			],
+			(new DatabaseWorkbenchService($db))->getTables()[0]
+		);
+		self::assertSame(
+			[
+				'name' => 'empty',
+				'engine' => '',
+				'rows' => 0,
+				'data_length' => 0,
+				'index_length' => 0,
+				'collation' => '',
+				'comment' => '',
+			],
+			(new DatabaseWorkbenchService($db))->getTables()[1]
+		);
 	}
 
 	public function testOperationsFailWhenConnectionIsUnavailable(): void {
@@ -120,7 +145,10 @@ final class DatabaseWorkbenchServiceDiscoveryTest extends TestCase {
 		$db->multi["SHOW INDEX FROM `odd``table` WHERE Key_name = 'PRIMARY'"] = [];
 		$db->single['SHOW CREATE TABLE `odd``table`'] = ['Create Table' => 'CREATE TABLE `odd``table` (`id` int)'];
 
-		self::assertSame('CREATE TABLE `odd``table` (`id` int)', (new DatabaseWorkbenchService($db))->getStructure('odd`table')['create_sql']);
+		self::assertSame(
+			'CREATE TABLE `odd``table` (`id` int)',
+			(new DatabaseWorkbenchService($db))->getStructure('odd`table')['create_sql']
+		);
 		self::assertContains(['multi', 'SHOW FULL COLUMNS FROM `odd``table`'], $db->queries);
 	}
 }

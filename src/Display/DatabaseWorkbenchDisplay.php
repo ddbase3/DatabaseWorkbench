@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -62,10 +62,12 @@ final class DatabaseWorkbenchDisplay implements IDisplay {
 
 		$authorized = false;
 		try {
-			$authorized = $this->authorization->decide(new AuthorizationRequest(
-				$this->authorization->getDefaultAuthority(),
-				Permission::for('feature', DatabaseWorkbenchFeature::getName())
-			))->isAllowed();
+			$authorized = $this->authorization->decide(
+				new AuthorizationRequest(
+					$this->authorization->getDefaultAuthority(),
+					Permission::for('feature', DatabaseWorkbenchFeature::getName())
+				)
+			)->isAllowed();
 		} catch (Throwable) {
 			// Do not render the workbench if feature authorization is unavailable.
 		}
@@ -81,18 +83,26 @@ final class DatabaseWorkbenchDisplay implements IDisplay {
 		}
 
 		$title = trim((string)($translations['title'] ?? ''));
-		$config = array_merge([
-			'title' => $title !== '' ? $title : 'Database Workbench',
-			'page_size' => 50,
-		], $this->data);
+		$config = array_merge(
+			[
+				'title' => $title !== '' ? $title : 'Database Workbench',
+				'page_size' => 50,
+			],
+			$this->data
+		);
 
 		$this->view->setTemplate('Display/DatabaseWorkbenchDisplay.php');
 		$this->view->assign('title', (string) $config['title']);
 		$this->view->assign('page_size', max(1, min(200, (int) $config['page_size'])));
-		$this->view->assign('endpoint', $this->linkTargetService->getLink([
-			'name' => 'databaseworkbenchapi',
-			'out' => 'json',
-		]));
+		$this->view->assign(
+			'endpoint',
+			$this->linkTargetService->getLink(
+				[
+					'name' => 'databaseworkbenchapi',
+					'out' => 'json',
+				]
+			)
+		);
 		$this->view->assign('csrf', $token);
 		$this->view->assign('translations', $translations);
 		$this->view->assign('resolve', fn(string $path): string => $this->assetResolver->resolve($path));

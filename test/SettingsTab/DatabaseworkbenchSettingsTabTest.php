@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -39,7 +39,10 @@ final class DatabaseworkbenchSettingsTabTest extends TestCase {
 				return $key;
 			}
 		);
-		$tab = new DatabaseworkbenchSettingsTab($translation, $this->authorization(AuthorizationDecision::allow()));
+		$tab = new DatabaseworkbenchSettingsTab(
+			$translation,
+			$this->authorization(AuthorizationDecision::allow())
+		);
 		self::assertSame('databaseworkbenchsettingstab', $tab::getName());
 		self::assertSame('base3settingstab', $tab->getParentTabName());
 		self::assertSame('databaseworkbenchdisplay', $tab->getDisplayName());
@@ -55,7 +58,10 @@ final class DatabaseworkbenchSettingsTabTest extends TestCase {
 			[AuthorizationDecision::deny(), false],
 			[AuthorizationDecision::indeterminate(), false],
 		] as [$decision, $expected]) {
-			$tab = new DatabaseworkbenchSettingsTab($this->createStub(ITranslation::class), $this->authorization($decision));
+			$tab = new DatabaseworkbenchSettingsTab(
+				$this->createStub(ITranslation::class),
+				$this->authorization($decision)
+			);
 			self::assertSame($expected, $tab->isVisible());
 		}
 	}
@@ -72,12 +78,14 @@ final class DatabaseworkbenchSettingsTabTest extends TestCase {
 	private function authorization(AuthorizationDecision $decision): IAuthorizationService {
 		$authorization = $this->createStub(IAuthorizationService::class);
 		$authorization->method('getDefaultAuthority')->willReturn('host');
-		$authorization->method('decide')->willReturnCallback(static function(AuthorizationRequest $request) use ($decision): AuthorizationDecision {
+		$authorization->method('decide')->willReturnCallback(
+			static function(AuthorizationRequest $request) use ($decision): AuthorizationDecision {
 			self::assertSame('host', $request->authority);
 			self::assertSame('feature', $request->permission->scope);
 			self::assertSame(DatabaseWorkbenchFeature::getName(), $request->permission->permission);
 			return $decision;
-		});
+		}
+		);
 		return $authorization;
 	}
 }

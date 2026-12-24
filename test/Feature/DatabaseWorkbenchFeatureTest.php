@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -63,7 +63,11 @@ final class DatabaseWorkbenchFeatureTest extends TestCase {
 		self::assertNotEmpty($languages);
 
 		foreach ($languages as $language) {
-			$administration = parse_ini_file($root . '/lang/Administration/' . $language . '.ini', true, INI_SCANNER_RAW);
+			$administration = parse_ini_file(
+				$root . '/lang/Administration/' . $language . '.ini',
+				true,
+				INI_SCANNER_RAW
+			);
 			$display = parse_ini_file($root . '/lang/Display/' . $language . '.ini', true, INI_SCANNER_RAW);
 			self::assertIsArray($administration, $language);
 			self::assertIsArray($display, $language);
@@ -71,7 +75,10 @@ final class DatabaseWorkbenchFeatureTest extends TestCase {
 				self::assertNotEmpty($administration['feature'][$key] ?? '', $language . '/' . $key);
 			}
 			foreach (['access_denied', 'authentication_required', 'session_required'] as $key) {
-				self::assertNotEmpty($display['databaseworkbench_display'][$key] ?? '', $language . '/' . $key);
+				self::assertNotEmpty(
+					$display['databaseworkbench_display'][$key] ?? '',
+					$language . '/' . $key
+				);
 			}
 		}
 	}

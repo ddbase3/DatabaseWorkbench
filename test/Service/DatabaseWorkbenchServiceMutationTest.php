@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -30,9 +30,16 @@ final class DatabaseWorkbenchServiceMutationTest extends TestCase {
 		$db = WorkbenchFakeDatabase::withPeople();
 		$db->affected = 1;
 		$db->inserted = '42';
-		$result = (new DatabaseWorkbenchService($db))->insert('people', [
-			'id' => '', 'name' => "O'Reilly", 'computed' => 'ignored', 'not_in_table' => 'invalid', 7 => 'numeric key',
-		]);
+		$result = (new DatabaseWorkbenchService($db))->insert(
+			'people',
+			[
+				'id' => '',
+				'name' => "O'Reilly",
+				'computed' => 'ignored',
+				'not_in_table' => 'invalid',
+				7 => 'numeric key',
+			]
+		);
 
 		self::assertSame(['affected_rows' => 1, 'insert_id' => '42'], $result);
 		self::assertContains(['non', "INSERT INTO `people` (`name`) VALUES ('O\\'Reilly')"], $db->queries);
@@ -43,11 +50,25 @@ final class DatabaseWorkbenchServiceMutationTest extends TestCase {
 		$db->multi['SHOW FULL COLUMNS FROM `people`'][] = ['Field' => 'enabled', 'Extra' => ''];
 		$db->multi['SHOW FULL COLUMNS FROM `people`'][] = ['Field' => 'ratio', 'Extra' => ''];
 		$db->multi['SHOW FULL COLUMNS FROM `people`'][] = ['Field' => 'details', 'Extra' => ''];
-		(new DatabaseWorkbenchService($db))->insert('people', [
-			'id' => 9, 'name' => 'ignored', 'enabled' => true, 'ratio' => 1.25, 'details' => null,
-		], ['name']);
+		(new DatabaseWorkbenchService($db))->insert(
+			'people',
+			[
+				'id' => 9,
+				'name' => 'ignored',
+				'enabled' => true,
+				'ratio' => 1.25,
+				'details' => null,
+			],
+			['name']
+		);
 
-		self::assertContains(['non', 'INSERT INTO `people` (`id`, `name`, `enabled`, `ratio`, `details`) VALUES (9, NULL, 1, 1.25, NULL)'], $db->queries);
+		self::assertContains(
+			[
+				'non',
+				'INSERT INTO `people` (`id`, `name`, `enabled`, `ratio`, `details`) VALUES (9, NULL, 1, 1.25, NULL)'
+			],
+			$db->queries
+		);
 	}
 
 	public function testInsertWithNoInsertableValuesIsRejected(): void {
@@ -66,21 +87,43 @@ final class DatabaseWorkbenchServiceMutationTest extends TestCase {
 		$db->multi['SHOW FULL COLUMNS FROM `people`'][] = ['Field' => 'version', 'Extra' => ''];
 		$db->affected = 1;
 
-		self::assertSame(['affected_rows' => 1], (new DatabaseWorkbenchService($db))->update(
-			'people', ['id' => 4, 'version' => null],
-			['name' => "O'Reilly", 'id' => 5, 'computed' => 20, 'absent' => 20], ['name']
-		));
-		self::assertContains([
-			'non', 'UPDATE `people` SET `name` = NULL, `id` = 5 WHERE `version` IS NULL AND `id` = 4 LIMIT 1',
-		], $db->queries);
+		self::assertSame(
+			['affected_rows' => 1],
+			(new DatabaseWorkbenchService($db))->update(
+				'people',
+				['id' => 4, 'version' => null],
+				['name' => "O'Reilly", 'id' => 5, 'computed' => 20, 'absent' => 20],
+				['name']
+			)
+		);
+		self::assertContains(
+			[
+				'non',
+				'UPDATE `people` SET `name` = NULL, `id` = 5 WHERE `version` IS NULL AND `id` = 4 LIMIT 1',
+			],
+			$db->queries
+		);
 	}
 
 	public function testUpdateQuotesRegularValuesAndSkipsMissingOrGeneratedColumns(): void {
 		$db = WorkbenchFakeDatabase::withPeople();
-		(new DatabaseWorkbenchService($db))->update('people', ['id' => 1], [
-			'bad' => 3, 'computed' => 8, 'name' => 'valid', 'id' => false,
-		]);
-		self::assertContains(['non', "UPDATE `people` SET `name` = 'valid', `id` = 0 WHERE `id` = 1 LIMIT 1"], $db->queries);
+		(new DatabaseWorkbenchService($db))->update(
+			'people',
+			['id' => 1],
+			[
+				'bad' => 3,
+				'computed' => 8,
+				'name' => 'valid',
+				'id' => false,
+			]
+		);
+		self::assertContains(
+			[
+				'non',
+				"UPDATE `people` SET `name` = 'valid', `id` = 0 WHERE `id` = 1 LIMIT 1"
+			],
+			$db->queries
+		);
 	}
 
 	public function testUpdateWithoutColumnsDoesNotExecuteMutation(): void {
@@ -111,7 +154,13 @@ final class DatabaseWorkbenchServiceMutationTest extends TestCase {
 	public function testDeleteUsesBoundedPrimaryKeyMutation(): void {
 		$db = WorkbenchFakeDatabase::withPeople();
 		$db->affected = 1;
-		self::assertSame(['affected_rows' => 1], (new DatabaseWorkbenchService($db))->delete('people', ['id' => null]));
+		self::assertSame(
+			['affected_rows' => 1],
+			(new DatabaseWorkbenchService($db))->delete(
+				'people',
+				['id' => null]
+			)
+		);
 		self::assertContains(['non', 'DELETE FROM `people` WHERE `id` IS NULL LIMIT 1'], $db->queries);
 
 		$db->queries = [];

@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -19,7 +19,9 @@ namespace Base3\DatabaseWorkbench\Test\Support;
 
 use Throwable;
 
-/** Renders the plugin-owned template in the same variable scope as a BASE3 view. */
+/**
+ * Renders the plugin-owned template in the same variable scope as a BASE3 view.
+ */
 final class WorkbenchTemplateRenderer {
 
 	private array $_ = [];

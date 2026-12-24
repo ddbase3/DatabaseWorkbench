@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -43,7 +43,10 @@ final class DatabaseWorkbenchDisplayTest extends TestCase {
 			$csrf->expects(self::never())->method('issueToken');
 			$display = $this->createDisplay($decision, $view, $csrf);
 
-			self::assertSame('<div class="databaseworkbench-error" role="alert">Not permitted &amp; restricted</div>', $display->getOutput());
+			self::assertSame(
+				'<div class="databaseworkbench-error" role="alert">Not permitted &amp; restricted</div>',
+				$display->getOutput()
+			);
 		}
 	}
 
@@ -80,8 +83,17 @@ final class DatabaseWorkbenchDisplayTest extends TestCase {
 			$authorization->expects(self::never())->method('decide');
 			$csrf = $this->createMock(IDatabaseWorkbenchCsrf::class);
 			$csrf->expects(self::never())->method('issueToken');
-			$display = $this->createDisplay(AuthorizationDecision::allow(), $view, $csrf, $authorization, $usermanager);
-			self::assertSame('<div class="databaseworkbench-error" role="alert"></div>', $display->getOutput());
+			$display = $this->createDisplay(
+				AuthorizationDecision::allow(),
+				$view,
+				$csrf,
+				$authorization,
+				$usermanager
+			);
+			self::assertSame(
+				'<div class="databaseworkbench-error" role="alert"></div>',
+				$display->getOutput()
+			);
 		}
 	}
 
@@ -93,7 +105,13 @@ final class DatabaseWorkbenchDisplayTest extends TestCase {
 			$view->expects(self::once())->method('loadTemplate')->willReturn('allowed');
 			$csrf = $this->createMock(IDatabaseWorkbenchCsrf::class);
 			$csrf->expects(self::once())->method('issueToken')->willReturn('csrf');
-			$display = $this->createDisplay(AuthorizationDecision::allow(), $view, $csrf, null, $usermanager);
+			$display = $this->createDisplay(
+				AuthorizationDecision::allow(),
+				$view,
+				$csrf,
+				null,
+				$usermanager
+			);
 			self::assertSame('allowed', $display->getOutput());
 		}
 	}
@@ -116,7 +134,9 @@ final class DatabaseWorkbenchDisplayTest extends TestCase {
 		$view->method('getBricks')->willReturn(null);
 		$view->expects(self::never())->method('loadTemplate');
 		$display = $this->createDisplay(
-			AuthorizationDecision::deny(), $view, $this->createStub(IDatabaseWorkbenchCsrf::class)
+			AuthorizationDecision::deny(),
+			$view,
+			$this->createStub(IDatabaseWorkbenchCsrf::class)
 		);
 		self::assertSame('<div class="databaseworkbench-error" role="alert"></div>', $display->getOutput());
 	}
@@ -137,12 +157,23 @@ final class DatabaseWorkbenchDisplayTest extends TestCase {
 		$csrf = $this->createStub(IDatabaseWorkbenchCsrf::class);
 		$csrf->method('issueToken')->willReturn('known-token');
 		$links = $this->createMock(ILinkTargetService::class);
-		$links->expects(self::once())->method('getLink')->with([
-			'name' => 'databaseworkbenchapi', 'out' => 'json',
-		])->willReturn('/api/workbench');
+		$links->expects(self::once())->method('getLink')->with(
+			[
+				'name' => 'databaseworkbenchapi',
+				'out' => 'json',
+			]
+		)->willReturn('/api/workbench');
 		$assets = $this->createMock(IAssetResolver::class);
 		$assets->expects(self::once())->method('resolve')->with('css/file.css')->willReturn('/resolved/file.css');
-		$display = $this->createDisplay(AuthorizationDecision::allow(), $view, $csrf, null, null, $assets, $links);
+		$display = $this->createDisplay(
+			AuthorizationDecision::allow(),
+			$view,
+			$csrf,
+			null,
+			null,
+			$assets,
+			$links
+		);
 		$display->setData(['title' => 'My Workbench', 'page_size' => 300]);
 
 		self::assertSame('databaseworkbenchdisplay', DatabaseWorkbenchDisplay::getName());
@@ -159,9 +190,14 @@ final class DatabaseWorkbenchDisplayTest extends TestCase {
 		$view = $this->createStub(IMvcView::class);
 		$view->method('getBricks')->willReturn(['title' => '   ']);
 		$assigned = [];
-		$view->method('assign')->willReturnCallback(static function(string $key, mixed $value) use (&$assigned): void {
+		$view->method('assign')->willReturnCallback(
+			static function(
+				string $key,
+				mixed $value
+			) use (&$assigned): void {
 			$assigned[$key] = $value;
-		});
+		}
+		);
 		$view->method('loadTemplate')->willReturn('done');
 		$csrf = $this->createStub(IDatabaseWorkbenchCsrf::class);
 		$csrf->method('issueToken')->willReturn('ok');
@@ -180,9 +216,14 @@ final class DatabaseWorkbenchDisplayTest extends TestCase {
 	public function testTranslatedDefaultTitleAndConfiguredPageSizeAreUsed(): void {
 		$view = $this->createView();
 		$assigned = [];
-		$view->method('assign')->willReturnCallback(static function(string $key, mixed $value) use (&$assigned): void {
+		$view->method('assign')->willReturnCallback(
+			static function(
+				string $key,
+				mixed $value
+			) use (&$assigned): void {
 			$assigned[$key] = $value;
-		});
+		}
+		);
 		$view->expects(self::once())->method('loadTemplate')->willReturn('ok');
 		$csrf = $this->createStub(IDatabaseWorkbenchCsrf::class);
 		$csrf->method('issueToken')->willReturn('ok');
@@ -195,10 +236,12 @@ final class DatabaseWorkbenchDisplayTest extends TestCase {
 
 	private function createView(): IMvcView {
 		$view = $this->createMock(IMvcView::class);
-		$view->method('getBricks')->with('databaseworkbench_display')->willReturn([
-			'access_denied' => 'Not permitted & restricted',
-			'title' => 'Database Workbench',
-		]);
+		$view->method('getBricks')->with('databaseworkbench_display')->willReturn(
+			[
+				'access_denied' => 'Not permitted & restricted',
+				'title' => 'Database Workbench',
+			]
+		);
 		return $view;
 	}
 
@@ -214,12 +257,14 @@ final class DatabaseWorkbenchDisplayTest extends TestCase {
 		if ($authorization === null) {
 			$authorization = $this->createStub(IAuthorizationService::class);
 			$authorization->method('getDefaultAuthority')->willReturn('ilias');
-			$authorization->method('decide')->willReturnCallback(static function(AuthorizationRequest $request) use ($decision): AuthorizationDecision {
+			$authorization->method('decide')->willReturnCallback(
+				static function(AuthorizationRequest $request) use ($decision): AuthorizationDecision {
 				self::assertSame('ilias', $request->authority);
 				self::assertSame('feature', $request->permission->scope);
 				self::assertSame(DatabaseWorkbenchFeature::getName(), $request->permission->permission);
 				return $decision;
-			});
+			}
+			);
 		}
 		if ($usermanager === null) {
 			$usermanager = $this->createStub(IUsermanager::class);

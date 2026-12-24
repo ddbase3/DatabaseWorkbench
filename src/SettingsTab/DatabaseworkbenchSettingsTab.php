@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -34,10 +34,12 @@ final class DatabaseworkbenchSettingsTab extends AbstractSettingsTab {
 	}
 
 	public function isVisible(): bool {
-		return $this->authorization->decide(new AuthorizationRequest(
-			$this->authorization->getDefaultAuthority(),
-			Permission::for('feature', DatabaseWorkbenchFeature::getName())
-		))->isAllowed();
+		return $this->authorization->decide(
+			new AuthorizationRequest(
+				$this->authorization->getDefaultAuthority(),
+				Permission::for('feature', DatabaseWorkbenchFeature::getName())
+			)
+		)->isAllowed();
 	}
 
 	public function getParentTabName(): ?string {

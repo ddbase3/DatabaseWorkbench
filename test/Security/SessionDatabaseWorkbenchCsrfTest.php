@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -31,7 +31,12 @@ final class SessionDatabaseWorkbenchCsrfTest extends TestCase {
 		$session = $this->createMock(ISession::class);
 		$session->expects(self::once())->method('started')->willReturn(true);
 		$session->expects(self::never())->method('start');
-		$session->expects(self::once())->method('get')->with('databaseworkbench.csrf')->willReturn(str_repeat('x', 32));
+		$session->expects(self::once())->method('get')->with('databaseworkbench.csrf')->willReturn(
+			str_repeat(
+				'x',
+				32
+			)
+		);
 		$session->expects(self::never())->method('set');
 		$csrf = new SessionDatabaseWorkbenchCsrf($session);
 
@@ -92,7 +97,10 @@ final class SessionDatabaseWorkbenchCsrfTest extends TestCase {
 			$session = $this->createStub(ISession::class);
 			$session->method('started')->willReturn(true);
 			$session->method('get')->willReturn($case['expected']);
-			self::assertSame($case['valid'], (new SessionDatabaseWorkbenchCsrf($session))->isValid($case['token']));
+			self::assertSame(
+				$case['valid'],
+				(new SessionDatabaseWorkbenchCsrf($session))->isValid($case['token'])
+			);
 		}
 	}
 

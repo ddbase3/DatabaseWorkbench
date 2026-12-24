@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -47,17 +47,20 @@ final class DatabaseWorkbenchService implements IDatabaseWorkbenchService {
 		$this->connect();
 		$rows = $this->database->multiQuery('SHOW TABLE STATUS');
 
-		return array_map(function(array $row): array {
-			return [
-				'name' => (string) ($row['Name'] ?? ''),
-				'engine' => (string) ($row['Engine'] ?? ''),
-				'rows' => (int) ($row['Rows'] ?? 0),
-				'data_length' => (int) ($row['Data_length'] ?? 0),
-				'index_length' => (int) ($row['Index_length'] ?? 0),
-				'collation' => (string) ($row['Collation'] ?? ''),
-				'comment' => (string) ($row['Comment'] ?? ''),
-			];
-		}, $rows);
+		return array_map(
+			function(array $row): array {
+				return [
+					'name' => (string) ($row['Name'] ?? ''),
+					'engine' => (string) ($row['Engine'] ?? ''),
+					'rows' => (int) ($row['Rows'] ?? 0),
+					'data_length' => (int) ($row['Data_length'] ?? 0),
+					'index_length' => (int) ($row['Index_length'] ?? 0),
+					'collation' => (string) ($row['Collation'] ?? ''),
+					'comment' => (string) ($row['Comment'] ?? ''),
+				];
+			},
+			$rows
+		);
 	}
 
 	public function getStructure(string $table): array {
@@ -109,17 +112,20 @@ final class DatabaseWorkbenchService implements IDatabaseWorkbenchService {
 			'table' => $table,
 			'columns' => array_map(fn(array $row): array => $this->normalizeRow($row), $columns),
 			'primary_key' => $primaryKey,
-			'rows' => array_map(function(array $row) use ($primaryKey): array {
-				$key = [];
-				foreach ($primaryKey as $column) {
-					$key[$column] = $this->normalizeValue($row[$column] ?? null);
-				}
+			'rows' => array_map(
+				function(array $row) use ($primaryKey): array {
+					$key = [];
+					foreach ($primaryKey as $column) {
+						$key[$column] = $this->normalizeValue($row[$column] ?? null);
+					}
 
-				return [
-					'values' => $this->normalizeRow($row),
-					'key' => $key,
-				];
-			}, $rows),
+					return [
+						'values' => $this->normalizeRow($row),
+						'key' => $key,
+					];
+				},
+				$rows
+			),
 			'page' => $page,
 			'page_size' => $pageSize,
 			'total' => $total,
@@ -295,7 +301,13 @@ final class DatabaseWorkbenchService implements IDatabaseWorkbenchService {
 				$values[] = $row[$column] === null ? 'NULL' : $this->quoteValue($row[$column]);
 			}
 			$lines[] = 'INSERT INTO ' . $quotedTable
-				. ' (' . implode(', ', array_map(fn(string $column): string => $this->quoteIdentifier($column), $columns)) . ')'
+				. ' (' . implode(
+					', ',
+					array_map(
+						fn(string $column): string => $this->quoteIdentifier($column),
+						$columns
+					)
+				) . ')'
 				. ' VALUES (' . implode(', ', $values) . ');';
 		}
 
@@ -347,12 +359,22 @@ final class DatabaseWorkbenchService implements IDatabaseWorkbenchService {
 		$rows = $this->database->multiQuery(
 			'SHOW INDEX FROM ' . $this->quoteIdentifier($table) . " WHERE Key_name = 'PRIMARY'"
 		);
-		usort($rows, fn(array $a, array $b): int => (int) ($a['Seq_in_index'] ?? 0) <=> (int) ($b['Seq_in_index'] ?? 0));
+		usort(
+			$rows,
+			fn(
+				array $a,
+				array $b
+			): int => (int) ($a['Seq_in_index'] ?? 0) <=> (int) ($b['Seq_in_index'] ?? 0)
+		);
 
-		return array_values(array_filter(array_map(
-			fn(array $row): string => (string) ($row['Column_name'] ?? ''),
-			$rows
-		)));
+		return array_values(
+			array_filter(
+				array_map(
+					fn(array $row): string => (string) ($row['Column_name'] ?? ''),
+					$rows
+				)
+			)
+		);
 	}
 
 	private function buildPrimaryKeyWhere(string $table, array $key): string {

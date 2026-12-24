@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -32,11 +32,26 @@ final class DatabaseWorkbenchContractsTest extends TestCase {
 		$reflection = new ReflectionClass(IDatabaseWorkbenchService::class);
 		self::assertTrue($reflection->isInterface());
 		$names = array_map(static fn($method): string => $method->getName(), $reflection->getMethods());
-		self::assertSame([
-			'getOverview', 'getTables', 'getStructure', 'browse', 'insert', 'update',
-			'delete', 'truncate', 'drop', 'executeSql', 'exportTable',
-		], $names);
-		self::assertInstanceOf(IDatabaseWorkbenchService::class, new DatabaseWorkbenchService(new WorkbenchFakeDatabase()));
+		self::assertSame(
+			[
+				'getOverview',
+				'getTables',
+				'getStructure',
+				'browse',
+				'insert',
+				'update',
+				'delete',
+				'truncate',
+				'drop',
+				'executeSql',
+				'exportTable',
+			],
+			$names
+		);
+		self::assertInstanceOf(
+			IDatabaseWorkbenchService::class,
+			new DatabaseWorkbenchService(new WorkbenchFakeDatabase())
+		);
 	}
 
 	public function testCsrfContractIsImplementedByTheSessionOwnedService(): void {

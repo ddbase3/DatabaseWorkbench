@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -51,7 +51,16 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 			$csrf->expects(self::never())->method('assertValid');
 
 			$api = $this->createApi($decision, $request, $service, $csrf);
-			self::assertSame(['ok' => false, 'error' => 'access_denied'], json_decode($api->getOutput(), true));
+			self::assertSame(
+				[
+					'ok' => false,
+					'error' => 'access_denied'
+				],
+				json_decode(
+					$api->getOutput(),
+					true
+				)
+			);
 			self::assertSame(403, http_response_code());
 		}
 	}
@@ -65,7 +74,13 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 		$authorization->method('getDefaultAuthority')->willReturn('ilias');
 		$authorization->method('decide')->willThrowException(new RuntimeException('internal details'));
 
-		$api = $this->createApi(AuthorizationDecision::allow(), $request, $this->createStub(IDatabaseWorkbenchService::class), $csrf, $authorization);
+		$api = $this->createApi(
+			AuthorizationDecision::allow(),
+			$request,
+			$this->createStub(IDatabaseWorkbenchService::class),
+			$csrf,
+			$authorization
+		);
 		self::assertSame(['ok' => false, 'error' => 'access_denied'], json_decode($api->getOutput(), true));
 		self::assertSame(403, http_response_code());
 	}
@@ -79,7 +94,16 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 		$csrf->expects(self::once())->method('assertValid')->with('valid');
 
 		$api = $this->createApi(AuthorizationDecision::allow(), $request, $service, $csrf);
-		self::assertSame(['ok' => true, 'data' => ['tables' => ['audit']]], json_decode($api->getOutput(), true));
+		self::assertSame(
+			[
+				'ok' => true,
+				'data' => ['tables' => ['audit']]
+			],
+			json_decode(
+				$api->getOutput(),
+				true
+			)
+		);
 	}
 
 	public function testAnonymousUserCannotCallApi(): void {
@@ -91,9 +115,25 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 		$request->expects(self::never())->method('getJsonBody');
 		$csrf = $this->createMock(IDatabaseWorkbenchCsrf::class);
 		$csrf->expects(self::never())->method('assertValid');
-		$api = $this->createApi(AuthorizationDecision::allow(), $request, $this->createStub(IDatabaseWorkbenchService::class), $csrf, $authorization, $usermanager);
+		$api = $this->createApi(
+			AuthorizationDecision::allow(),
+			$request,
+			$this->createStub(IDatabaseWorkbenchService::class),
+			$csrf,
+			$authorization,
+			$usermanager
+		);
 
-		self::assertSame(['ok' => false, 'error' => 'authentication_required'], json_decode($api->getOutput(), true));
+		self::assertSame(
+			[
+				'ok' => false,
+				'error' => 'authentication_required'
+			],
+			json_decode(
+				$api->getOutput(),
+				true
+			)
+		);
 		self::assertSame(403, http_response_code());
 	}
 
@@ -102,19 +142,55 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 			['overview', 'getOverview', [], [], ['database' => 'example']],
 			['tables', 'getTables', [], [], ['tables' => ['people']]],
 			['structure', 'getStructure', ['table' => 123], ['123'], ['columns' => []]],
-			['browse', 'browse', [
-				'table' => 'people', 'page' => '3', 'page_size' => '25',
-				'order_by' => 'name', 'order_direction' => 'DESC',
-			], ['people', 3, 25, 'name', 'DESC'], ['rows' => []]],
-			['insert', 'insert', [
-				'table' => 'people', 'values' => ['name' => 'Test'],
-				'null_columns' => [3, 'name', null, 'extra', false],
-			], ['people', ['name' => 'Test'], ['name', 'extra']], ['insert_id' => 3]],
-			['update', 'update', [
-				'table' => 'people', 'key' => ['id' => 3], 'values' => ['name' => 'New'],
-				'null_columns' => ['name'],
-			], ['people', ['id' => 3], ['name' => 'New'], ['name']], ['affected_rows' => 1]],
-			['delete', 'delete', ['table' => 'people', 'key' => ['id' => 3]], ['people', ['id' => 3]], ['affected_rows' => 1]],
+			[
+				'browse',
+				'browse',
+				[
+					'table' => 'people',
+					'page' => '3',
+					'page_size' => '25',
+					'order_by' => 'name',
+					'order_direction' => 'DESC',
+				],
+				['people', 3, 25, 'name', 'DESC'],
+				['rows' => []]
+			],
+			[
+				'insert',
+				'insert',
+				[
+					'table' => 'people',
+					'values' => ['name' => 'Test'],
+					'null_columns' => [3, 'name', null, 'extra', false],
+				],
+				['people', ['name' => 'Test'], ['name', 'extra']],
+				['insert_id' => 3]
+			],
+			[
+				'update',
+				'update',
+				[
+					'table' => 'people',
+					'key' => ['id' => 3],
+					'values' => ['name' => 'New'],
+					'null_columns' => ['name'],
+				],
+				['people', ['id' => 3], ['name' => 'New'], ['name']],
+				['affected_rows' => 1]
+			],
+			[
+				'delete',
+				'delete',
+				[
+					'table' => 'people',
+					'key' => ['id' => 3]
+				],
+				[
+					'people',
+					['id' => 3]
+				],
+				['affected_rows' => 1]
+			],
 			['truncate', 'truncate', ['table' => 'people'], ['people'], ['table' => 'people']],
 			['drop', 'drop', ['table' => 'people'], ['people'], ['table' => 'people']],
 			['sql', 'executeSql', ['sql' => 'SELECT 1'], ['SELECT 1'], ['type' => 'rows']],
@@ -123,9 +199,15 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 
 		foreach ($cases as [$action, $method, $params, $expectedArgs, $expectedData]) {
 			$request = $this->createMock(IRequest::class);
-			$request->expects(self::once())->method('getJsonBody')->willReturn(array_merge([
-				'csrf' => 'approved', 'action' => $action,
-			], $params));
+			$request->expects(self::once())->method('getJsonBody')->willReturn(
+				array_merge(
+					[
+						'csrf' => 'approved',
+						'action' => $action,
+					],
+					$params
+				)
+			);
 			$request->expects(self::never())->method('allPost');
 			$service = $this->createMock(IDatabaseWorkbenchService::class);
 			$invocation = $service->expects(self::once())->method($method);
@@ -134,19 +216,42 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 			$csrf = $this->createMock(IDatabaseWorkbenchCsrf::class);
 			$csrf->expects(self::once())->method('assertValid')->with('approved');
 			$api = $this->createApi(AuthorizationDecision::allow(), $request, $service, $csrf);
-			self::assertSame(['ok' => true, 'data' => $expectedData], json_decode($api->getOutput(), true), $action);
+			self::assertSame(
+				[
+					'ok' => true,
+					'data' => $expectedData
+				],
+				json_decode(
+					$api->getOutput(),
+					true
+				),
+				$action
+			);
 		}
 	}
 
 	public function testPostFallbackAndInvalidPayloadTypesUseDocumentedDefaults(): void {
 		$request = $this->createMock(IRequest::class);
 		$request->expects(self::once())->method('getJsonBody')->willReturn([]);
-		$request->expects(self::once())->method('allPost')->willReturn([
-			'csrf' => 'post', 'action' => 'browse', 'table' => ['invalid'],
-			'page' => 'not numeric', 'page_size' => [], 'order_by' => [], 'order_direction' => [],
-		]);
+		$request->expects(self::once())->method('allPost')->willReturn(
+			[
+				'csrf' => 'post',
+				'action' => 'browse',
+				'table' => ['invalid'],
+				'page' => 'not numeric',
+				'page_size' => [],
+				'order_by' => [],
+				'order_direction' => [],
+			]
+		);
 		$service = $this->createMock(IDatabaseWorkbenchService::class);
-		$service->expects(self::once())->method('browse')->with('', 1, 50, '', 'asc')->willReturn(['rows' => []]);
+		$service->expects(self::once())->method('browse')->with(
+			'',
+			1,
+			50,
+			'',
+			'asc'
+		)->willReturn(['rows' => []]);
 		$csrf = $this->createMock(IDatabaseWorkbenchCsrf::class);
 		$csrf->expects(self::once())->method('assertValid')->with('post');
 		$api = $this->createApi(AuthorizationDecision::allow(), $request, $service, $csrf);
@@ -155,15 +260,35 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 
 	public function testInvalidArrayValuesAreConvertedToEmptyArrays(): void {
 		$request = $this->createStub(IRequest::class);
-		$request->method('getJsonBody')->willReturn([
-			'csrf' => 'ok', 'action' => 'update', 'table' => 'people',
-			'key' => 'not an array', 'values' => 23, 'null_columns' => 'not an array',
-		]);
+		$request->method('getJsonBody')->willReturn(
+			[
+				'csrf' => 'ok',
+				'action' => 'update',
+				'table' => 'people',
+				'key' => 'not an array',
+				'values' => 23,
+				'null_columns' => 'not an array',
+			]
+		);
 		$service = $this->createMock(IDatabaseWorkbenchService::class);
-		$service->expects(self::once())->method('update')->with('people', [], [], [])->willReturn(['affected_rows' => 0]);
+		$service->expects(self::once())->method('update')->with(
+			'people',
+			[],
+			[],
+			[]
+		)->willReturn(['affected_rows' => 0]);
 		$csrf = $this->createStub(IDatabaseWorkbenchCsrf::class);
 		$api = $this->createApi(AuthorizationDecision::allow(), $request, $service, $csrf);
-		self::assertSame(['ok' => true, 'data' => ['affected_rows' => 0]], json_decode($api->getOutput(), true));
+		self::assertSame(
+			[
+				'ok' => true,
+				'data' => ['affected_rows' => 0]
+			],
+			json_decode(
+				$api->getOutput(),
+				true
+			)
+		);
 	}
 
 	public function testUnsupportedOrMissingActionIsRejectedWithoutDatabaseAccess(): void {
@@ -175,9 +300,13 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 			$csrf = $this->createMock(IDatabaseWorkbenchCsrf::class);
 			$csrf->expects(self::once())->method('assertValid')->with('ok');
 			$api = $this->createApi(AuthorizationDecision::allow(), $request, $service, $csrf);
-			self::assertSame([
-				'ok' => false, 'error' => 'Unknown DatabaseWorkbench action: ' . trim($action),
-			], json_decode($api->getOutput(), true));
+			self::assertSame(
+				[
+					'ok' => false,
+					'error' => 'Unknown DatabaseWorkbench action: ' . trim($action),
+				],
+				json_decode($api->getOutput(), true)
+			);
 		}
 	}
 
@@ -197,8 +326,22 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 		$request->method('getJsonBody')->willReturn(['csrf' => 'ok', 'action' => 'tables']);
 		$service = $this->createStub(IDatabaseWorkbenchService::class);
 		$service->method('getTables')->willThrowException(new RuntimeException('database unavailable'));
-		$api = $this->createApi(AuthorizationDecision::allow(), $request, $service, $this->createStub(IDatabaseWorkbenchCsrf::class));
-		self::assertSame(['ok' => false, 'error' => 'database unavailable'], json_decode($api->getOutput(), true));
+		$api = $this->createApi(
+			AuthorizationDecision::allow(),
+			$request,
+			$service,
+			$this->createStub(IDatabaseWorkbenchCsrf::class)
+		);
+		self::assertSame(
+			[
+				'ok' => false,
+				'error' => 'database unavailable'
+			],
+			json_decode(
+				$api->getOutput(),
+				true
+			)
+		);
 	}
 
 	public function testAllInvalidUserIdentifiersDenyBeforeAuthorization(): void {
@@ -212,10 +355,23 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 			$csrf = $this->createMock(IDatabaseWorkbenchCsrf::class);
 			$csrf->expects(self::never())->method('assertValid');
 			$api = $this->createApi(
-				AuthorizationDecision::allow(), $request, $this->createStub(IDatabaseWorkbenchService::class),
-				$csrf, $authorization, $usermanager
+				AuthorizationDecision::allow(),
+				$request,
+				$this->createStub(IDatabaseWorkbenchService::class),
+				$csrf,
+				$authorization,
+				$usermanager
 			);
-			self::assertSame(['ok' => false, 'error' => 'authentication_required'], json_decode($api->getOutput(), true));
+			self::assertSame(
+				[
+					'ok' => false,
+					'error' => 'authentication_required'
+				],
+				json_decode(
+					$api->getOutput(),
+					true
+				)
+			);
 		}
 	}
 
@@ -228,10 +384,23 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 			$service = $this->createStub(IDatabaseWorkbenchService::class);
 			$service->method('getTables')->willReturn([]);
 			$api = $this->createApi(
-				AuthorizationDecision::allow(), $request, $service, $this->createStub(IDatabaseWorkbenchCsrf::class),
-				null, $usermanager
+				AuthorizationDecision::allow(),
+				$request,
+				$service,
+				$this->createStub(IDatabaseWorkbenchCsrf::class),
+				null,
+				$usermanager
 			);
-			self::assertSame(['ok' => true, 'data' => ['tables' => []]], json_decode($api->getOutput(), true));
+			self::assertSame(
+				[
+					'ok' => true,
+					'data' => ['tables' => []]
+				],
+				json_decode(
+					$api->getOutput(),
+					true
+				)
+			);
 		}
 	}
 
@@ -240,8 +409,22 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 		$request->method('getJsonBody')->willReturn(['csrf' => 'ok', 'action' => 'overview']);
 		$service = $this->createStub(IDatabaseWorkbenchService::class);
 		$service->method('getOverview')->willReturn(['name' => "\xFF"]);
-		$api = $this->createApi(AuthorizationDecision::allow(), $request, $service, $this->createStub(IDatabaseWorkbenchCsrf::class));
-		self::assertSame(['ok' => true, 'data' => ['name' => "\u{FFFD}"]], json_decode($api->getOutput(), true));
+		$api = $this->createApi(
+			AuthorizationDecision::allow(),
+			$request,
+			$service,
+			$this->createStub(IDatabaseWorkbenchCsrf::class)
+		);
+		self::assertSame(
+			[
+				'ok' => true,
+				'data' => ['name' => "\u{FFFD}"]
+			],
+			json_decode(
+				$api->getOutput(),
+				true
+			)
+		);
 	}
 
 	public function testJsonEncoderReturnsErrorForRecursiveServiceResult(): void {
@@ -251,8 +434,22 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 		$recursive['self'] = &$recursive;
 		$service = $this->createStub(IDatabaseWorkbenchService::class);
 		$service->method('getOverview')->willReturnCallback(static fn(): array => $recursive);
-		$api = $this->createApi(AuthorizationDecision::allow(), $request, $service, $this->createStub(IDatabaseWorkbenchCsrf::class));
-		self::assertSame(['ok' => false, 'error' => 'Unable to encode response.'], json_decode($api->getOutput(), true));
+		$api = $this->createApi(
+			AuthorizationDecision::allow(),
+			$request,
+			$service,
+			$this->createStub(IDatabaseWorkbenchCsrf::class)
+		);
+		self::assertSame(
+			[
+				'ok' => false,
+				'error' => 'Unable to encode response.'
+			],
+			json_decode(
+				$api->getOutput(),
+				true
+			)
+		);
 	}
 
 	private function createApi(
@@ -270,19 +467,27 @@ final class DatabaseWorkbenchApiTest extends TestCase {
 		if ($authorization === null) {
 			$authorization = $this->createStub(IAuthorizationService::class);
 			$authorization->method('getDefaultAuthority')->willReturn('ilias');
-			$authorization->method('decide')->willReturnCallback(static function(AuthorizationRequest $request) use ($decision): AuthorizationDecision {
+			$authorization->method('decide')->willReturnCallback(
+				static function(AuthorizationRequest $request) use ($decision): AuthorizationDecision {
 				self::assertSame('ilias', $request->authority);
 				self::assertSame('feature', $request->permission->scope);
 				self::assertSame(DatabaseWorkbenchFeature::getName(), $request->permission->permission);
 				return $decision;
-			});
+			}
+			);
 		}
 		$translation = $this->createStub(ITranslation::class);
-		$translation->method('translate')->willReturnCallback(static function(string $set, string $section, string $key): string {
+		$translation->method('translate')->willReturnCallback(
+			static function(
+				string $set,
+				string $section,
+				string $key
+			): string {
 			self::assertSame('Display', $set);
 			self::assertSame('databaseworkbench_display', $section);
 			return $key;
-		});
+		}
+		);
 		return new DatabaseWorkbenchApi($request, $service, $csrf, $usermanager, $authorization, $translation);
 	}
 }

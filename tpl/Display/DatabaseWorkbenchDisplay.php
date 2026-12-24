@@ -43,7 +43,10 @@
 
 	window.__databaseWorkbenchLoader.then(mount).catch(function() {
 		var target = document.getElementById(config.containerId);
-		if (target) target.textContent = <?php echo json_encode((string)(($this->_['translations']['asset_load_failed'] ?? '') ?: 'Unable to load DatabaseWorkbench assets.'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
+		if (target) target.textContent = <?php echo json_encode(
+			(string)(($this->_['translations']['asset_load_failed'] ?? '') ?: 'Unable to load DatabaseWorkbench assets.'),
+			JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+		); ?>;
 	});
 })();
 </script>

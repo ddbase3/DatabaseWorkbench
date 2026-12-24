@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -51,10 +51,12 @@ final class DatabaseWorkbenchApi implements IOutput {
 			}
 			$authorized = false;
 			try {
-				$authorized = $this->authorization->decide(new AuthorizationRequest(
-					$this->authorization->getDefaultAuthority(),
-					Permission::for('feature', DatabaseWorkbenchFeature::getName())
-				))->isAllowed();
+				$authorized = $this->authorization->decide(
+					new AuthorizationRequest(
+						$this->authorization->getDefaultAuthority(),
+						Permission::for('feature', DatabaseWorkbenchFeature::getName())
+					)
+				)->isAllowed();
 			} catch (Throwable) {
 				// An unavailable authorization authority must not expose the database.
 			}
@@ -69,25 +71,31 @@ final class DatabaseWorkbenchApi implements IOutput {
 
 			$action = trim((string) ($payload['action'] ?? ''));
 			$data = $this->dispatch($action, $payload);
-			return $this->json([
-				'ok' => true,
-				'data' => $data,
-			]);
+			return $this->json(
+				[
+					'ok' => true,
+					'data' => $data,
+				]
+			);
 		}
 		catch (Throwable $e) {
-			return $this->json([
-				'ok' => false,
-				'error' => $e->getMessage(),
-			]);
+			return $this->json(
+				[
+					'ok' => false,
+					'error' => $e->getMessage(),
+				]
+			);
 		}
 	}
 
 	private function deny(string $key): string {
 		if (!headers_sent()) http_response_code(403);
-		return $this->json([
-			'ok' => false,
-			'error' => $this->translation->translate('Display', 'databaseworkbench_display', $key),
-		]);
+		return $this->json(
+			[
+				'ok' => false,
+				'error' => $this->translation->translate('Display', 'databaseworkbench_display', $key),
+			]
+		);
 	}
 
 	private function isAuthenticated(): bool {
@@ -149,10 +157,12 @@ final class DatabaseWorkbenchApi implements IOutput {
 	}
 
 	private function stringArrayValue(array $payload, string $key): array {
-		return array_values(array_filter(
-			$this->arrayValue($payload, $key),
-			fn($value): bool => is_string($value)
-		));
+		return array_values(
+			array_filter(
+				$this->arrayValue($payload, $key),
+				fn($value): bool => is_string($value)
+			)
+		);
 	}
 
 	private function json(array $data): string {
@@ -161,7 +171,10 @@ final class DatabaseWorkbenchApi implements IOutput {
 			header('Cache-Control: no-store');
 		}
 
-		$json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+		$json = json_encode(
+			$data,
+			JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+		);
 		return $json === false ? '{"ok":false,"error":"Unable to encode response."}' : $json;
 	}
 }

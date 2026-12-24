@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -19,7 +19,9 @@ namespace Base3\DatabaseWorkbench\Test\Support;
 
 use Base3\CoreFoundation\Database\Api\IDatabase;
 
-/** Query-recording implementation of the existing database contract for isolated unit tests. */
+/**
+ * Query-recording implementation of the existing database contract for isolated unit tests.
+ */
 final class WorkbenchFakeDatabase implements IDatabase {
 
 	public bool $available = true;
@@ -39,11 +41,17 @@ final class WorkbenchFakeDatabase implements IDatabase {
 
 	public static function withPeople(): self {
 		$database = new self();
-		$database->multi['SHOW TABLE STATUS'] = [[
-			'Name' => 'people', 'Engine' => 'InnoDB', 'Rows' => '2',
-			'Data_length' => '1024', 'Index_length' => '128',
-			'Collation' => 'utf8mb4_unicode_ci', 'Comment' => 'persons',
-		]];
+		$database->multi['SHOW TABLE STATUS'] = [
+			[
+				'Name' => 'people',
+				'Engine' => 'InnoDB',
+				'Rows' => '2',
+				'Data_length' => '1024',
+				'Index_length' => '128',
+				'Collation' => 'utf8mb4_unicode_ci',
+				'Comment' => 'persons',
+			]
+		];
 		$database->multi['SHOW FULL COLUMNS FROM `people`'] = [
 			['Field' => 'id', 'Type' => 'int', 'Extra' => 'auto_increment'],
 			['Field' => 'name', 'Type' => 'varchar(100)', 'Extra' => ''],
@@ -56,7 +64,8 @@ final class WorkbenchFakeDatabase implements IDatabase {
 			['Key_name' => 'PRIMARY', 'Seq_in_index' => 1, 'Column_name' => 'id'],
 		];
 		$database->single['SHOW CREATE TABLE `people`'] = [
-			'Table' => 'people', 'Create Table' => 'CREATE TABLE `people` (`id` int, `name` varchar(100))',
+			'Table' => 'people',
+			'Create Table' => 'CREATE TABLE `people` (`id` int, `name` varchar(100))',
 		];
 		return $database;
 	}

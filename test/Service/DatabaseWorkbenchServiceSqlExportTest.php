@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -28,8 +28,12 @@ final class DatabaseWorkbenchServiceSqlExportTest extends TestCase {
 
 	public function testSelectShowDescribeDescExplainAndWithSelectReturnRows(): void {
 		foreach ([
-			'SELECT * FROM people', 'SHOW TABLES', 'DESCRIBE people', 'DESC people',
-			'EXPLAIN SELECT * FROM people', 'WITH x AS (SELECT 1) SELECT * FROM x',
+			'SELECT * FROM people',
+			'SHOW TABLES',
+			'DESCRIBE people',
+			'DESC people',
+			'EXPLAIN SELECT * FROM people',
+			'WITH x AS (SELECT 1) SELECT * FROM x',
 		] as $sql) {
 			$db = new WorkbenchFakeDatabase();
 			$db->multi[$sql] = [['name' => "\xFF", 'number' => 5]];
@@ -57,9 +61,14 @@ final class DatabaseWorkbenchServiceSqlExportTest extends TestCase {
 			$db = new WorkbenchFakeDatabase();
 			$db->affected = 3;
 			$db->inserted = 22;
-			self::assertSame([
-				'type' => 'mutation', 'affected_rows' => 3, 'insert_id' => 22,
-			], (new DatabaseWorkbenchService($db))->executeSql($sql));
+			self::assertSame(
+				[
+					'type' => 'mutation',
+					'affected_rows' => 3,
+					'insert_id' => 22,
+				],
+				(new DatabaseWorkbenchService($db))->executeSql($sql)
+			);
 			self::assertContains(['non', $sql], $db->queries);
 		}
 	}
@@ -125,7 +134,10 @@ final class DatabaseWorkbenchServiceSqlExportTest extends TestCase {
 		self::assertSame(2, $result['exported_rows']);
 		self::assertFalse($result['truncated']);
 		self::assertStringContainsString('DROP TABLE IF EXISTS `people`;', $result['content']);
-		self::assertStringContainsString('CREATE TABLE `people` (`id` int, `name` varchar(100));', $result['content']);
+		self::assertStringContainsString(
+			'CREATE TABLE `people` (`id` int, `name` varchar(100));',
+			$result['content']
+		);
 		self::assertStringContainsString("(1, 'O\\'Reilly', NULL, 1, 1.5);", $result['content']);
 		self::assertStringContainsString("(2, 'other', NULL, 0, 0);", $result['content']);
 		self::assertStringEndsWith("\n", $result['content']);

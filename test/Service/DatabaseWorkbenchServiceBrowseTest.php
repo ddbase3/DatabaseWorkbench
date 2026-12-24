@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -53,16 +53,42 @@ final class DatabaseWorkbenchServiceBrowseTest extends TestCase {
 		$db->scalar['SELECT COUNT(*) FROM `people`'] = 201;
 		$db->multi['SELECT * FROM `people` ORDER BY `name` DESC LIMIT 200, 200'] = [];
 		$data = (new DatabaseWorkbenchService($db))->browse(' people ', 2, 1000, 'name', 'DeSc');
-		self::assertSame([2, 200, 'name', 'desc', 2], [
-			$data['page'], $data['page_size'], $data['order_by'], $data['order_direction'], $data['total_pages'],
-		]);
-		self::assertContains(['multi', 'SELECT * FROM `people` ORDER BY `name` DESC LIMIT 200, 200'], $db->queries);
+		self::assertSame(
+			[2, 200, 'name', 'desc', 2],
+			[
+				$data['page'],
+				$data['page_size'],
+				$data['order_by'],
+				$data['order_direction'],
+				$data['total_pages'],
+			]
+		);
+		self::assertContains(
+			[
+				'multi',
+				'SELECT * FROM `people` ORDER BY `name` DESC LIMIT 200, 200'
+			],
+			$db->queries
+		);
 	}
 
 	public function testBrowseClampsNonpositivePageAndPageSize(): void {
 		$db = WorkbenchFakeDatabase::withPeople();
 		$data = (new DatabaseWorkbenchService($db))->browse('people', -10, 0);
-		self::assertSame([1, 1, 0, 1], [$data['page'], $data['page_size'], $data['total'], $data['total_pages']]);
+		self::assertSame(
+			[
+				1,
+				1,
+				0,
+				1
+			],
+			[
+				$data['page'],
+				$data['page_size'],
+				$data['total'],
+				$data['total_pages']
+			]
+		);
 		self::assertContains(['multi', 'SELECT * FROM `people` ORDER BY `id` ASC LIMIT 0, 1'], $db->queries);
 	}
 

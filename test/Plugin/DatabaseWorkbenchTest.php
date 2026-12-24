@@ -8,10 +8,10 @@
  * Server-side operations use a dedicated authorized JSON endpoint.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
- * https://base3.de
+ * https://base3.de/v/databaseworkbench
  * https://github.com/ddbase3/DatabaseWorkbench
  **********************************************************************/
 
@@ -37,7 +37,11 @@ final class DatabaseWorkbenchTest extends TestCase {
 		$registrations = [];
 		$container = $this->createMock(IContainer::class);
 		$container->expects(self::exactly(3))->method('set')->willReturnCallback(
-			static function(string $name, mixed $definition, int $flags) use (&$registrations, $container): IContainer {
+			static function(
+				string $name,
+				mixed $definition,
+				int $flags
+			) use (&$registrations, $container): IContainer {
 				$registrations[$name] = ['definition' => $definition, 'flags' => $flags];
 				return $container;
 			}
@@ -48,24 +52,32 @@ final class DatabaseWorkbenchTest extends TestCase {
 		self::assertSame('databaseworkbench', DatabaseWorkbench::getName());
 		$plugin->init();
 
-		self::assertSame([
-			IDatabaseWorkbenchService::class,
-			IDatabaseWorkbenchCsrf::class,
-			'databaseworkbench',
-		], array_keys($registrations));
+		self::assertSame(
+			[
+				IDatabaseWorkbenchService::class,
+				IDatabaseWorkbenchCsrf::class,
+				'databaseworkbench',
+			],
+			array_keys($registrations)
+		);
 		self::assertSame(IContainer::SHARED, $registrations[IDatabaseWorkbenchService::class]['flags']);
-		self::assertSame(IContainer::SHARED | IContainer::NOOVERWRITE, $registrations[IDatabaseWorkbenchCsrf::class]['flags']);
+		self::assertSame(
+			IContainer::SHARED | IContainer::NOOVERWRITE,
+			$registrations[IDatabaseWorkbenchCsrf::class]['flags']
+		);
 		self::assertSame(IContainer::SHARED, $registrations['databaseworkbench']['flags']);
 		self::assertSame($plugin, $registrations['databaseworkbench']['definition']);
 
 		$database = WorkbenchFakeDatabase::withPeople();
 		$session = $this->createStub(ISession::class);
-		$container->method('get')->willReturnCallback(static function(string $name) use ($database, $session): mixed {
+		$container->method('get')->willReturnCallback(
+			static function(string $name) use ($database, $session): mixed {
 			return match ($name) {
 				IDatabase::class => $database,
 				ISession::class => $session,
 			};
-		});
+		}
+		);
 		self::assertInstanceOf(
 			DatabaseWorkbenchService::class,
 			$registrations[IDatabaseWorkbenchService::class]['definition']($container)
