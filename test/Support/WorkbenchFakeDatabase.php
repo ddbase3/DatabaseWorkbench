@@ -69,6 +69,8 @@ final class WorkbenchFakeDatabase implements IDatabase {
 		];
 		return $database;
 	}
+	public function withConnectionScope(callable $work): mixed { return $work(); }
+
 
 	public function connect(): void {
 		$this->connectCalls++;
